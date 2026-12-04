@@ -3,19 +3,7 @@
   "consentText": "I request a live phone call from CaseHelpers at the number I entered about my SSDI inquiry. CaseHelpers may use my answers to prepare for the call and discuss options for getting help. CaseHelpers will ask for my separate permission before sharing my contact information or answers with an independent attorney or disability representative.",
   "questions": [
     {
-      "key": "benefits",
-      "stage": "Benefits status",
-      "label": "Are you currently receiving SSDI or another benefit?",
-      "options": [
-        "Yes, SSDI",
-        "Yes, another benefit",
-        "No",
-        "I’m not sure"
-      ]
-    },
-    {
       "key": "duration",
-      "stage": "Duration",
       "label": "Has your condition kept you from doing substantial work for at least 12 months, or do you expect it to?",
       "options": [
         "Yes",
@@ -25,7 +13,6 @@
     },
     {
       "key": "work",
-      "stage": "Work history",
       "label": "Did you work in at least 5 of the past 10 years?",
       "options": [
         "Yes",
@@ -34,18 +21,7 @@
       ]
     },
     {
-      "key": "representation",
-      "stage": "Representation",
-      "label": "Is an attorney or disability representative already helping with your claim?",
-      "options": [
-        "Yes",
-        "No",
-        "I’m not sure"
-      ]
-    },
-    {
       "key": "treatment",
-      "stage": "Medical treatment",
       "label": "Are you currently getting medical care for the condition that affects your ability to work?",
       "options": [
         "Yes",
@@ -54,33 +30,16 @@
       ]
     },
     {
-      "key": "lastWorked",
-      "stage": "Most recent work",
-      "label": "When did you last work?",
+      "key": "documented",
+      "label": "Has a healthcare provider documented the condition that limits your ability to work?",
       "options": [
-        "I’m currently working",
-        "Within the past year",
-        "1 to 5 years ago",
-        "More than 5 years ago",
-        "I’ve never worked",
+        "Yes",
+        "No",
         "I’m not sure"
       ]
     },
     {
-      "key": "employment",
-      "stage": "Work today",
-      "label": "Are you currently working?",
-      "options": [
-        "No",
-        "Yes, part-time",
-        "Yes, full-time",
-        "I’m on leave",
-        "I’m not sure how to answer"
-      ]
-    },
-    {
       "key": "age",
-      "stage": "About you",
       "label": "What is your age range?",
       "options": [
         "Under 18",
@@ -92,14 +51,116 @@
       ]
     },
     {
-      "key": "documented",
-      "stage": "Medical documentation",
-      "label": "Has a healthcare provider documented the condition that limits your ability to work?",
+      "key": "employment",
+      "label": "Are you currently working?",
+      "options": [
+        "No",
+        "Yes, part-time",
+        "Yes, full-time",
+        "I’m on leave",
+        "I’m not sure how to answer"
+      ]
+    },
+    {
+      "key": "state",
+      "label": "Which state do you live in?",
+      "input": "select",
+      "options": [
+        "Alabama",
+        "Alaska",
+        "Arizona",
+        "Arkansas",
+        "California",
+        "Colorado",
+        "Connecticut",
+        "Delaware",
+        "District of Columbia",
+        "Florida",
+        "Georgia",
+        "Hawaii",
+        "Idaho",
+        "Illinois",
+        "Indiana",
+        "Iowa",
+        "Kansas",
+        "Kentucky",
+        "Louisiana",
+        "Maine",
+        "Maryland",
+        "Massachusetts",
+        "Michigan",
+        "Minnesota",
+        "Mississippi",
+        "Missouri",
+        "Montana",
+        "Nebraska",
+        "Nevada",
+        "New Hampshire",
+        "New Jersey",
+        "New Mexico",
+        "New York",
+        "North Carolina",
+        "North Dakota",
+        "Ohio",
+        "Oklahoma",
+        "Oregon",
+        "Pennsylvania",
+        "Rhode Island",
+        "South Carolina",
+        "South Dakota",
+        "Tennessee",
+        "Texas",
+        "Utah",
+        "Vermont",
+        "Virginia",
+        "Washington",
+        "West Virginia",
+        "Wisconsin",
+        "Wyoming"
+      ]
+    },
+    {
+      "key": "representation",
+      "label": "Is an attorney or disability representative already helping with your claim?",
       "options": [
         "Yes",
         "No",
         "I’m not sure"
       ]
+    }
+  ],
+  "screens": [
+    {
+      "stage": "Your condition",
+      "questions": [
+        "duration",
+        "work"
+      ]
+    },
+    {
+      "stage": "Medical care",
+      "questions": [
+        "treatment",
+        "documented"
+      ]
+    },
+    {
+      "stage": "About you",
+      "questions": [
+        "age",
+        "employment"
+      ]
+    },
+    {
+      "stage": "Where you live",
+      "questions": [
+        "state",
+        "representation"
+      ]
+    },
+    {
+      "stage": "Callback details",
+      "questions": []
     }
   ],
   "attributionKeys": [
