@@ -24,16 +24,17 @@ function screen(answers) {
   const review = [];
   const expected = {
     employment: 'No', duration: 'Yes', treatment: 'Yes',
-    documented: 'Yes', representation: 'No', benefits: 'No',
+    documented: 'Yes', representation: 'No',
   };
   for (const [key, value] of Object.entries(expected)) {
     const answer = answers[key];
-    if (answer === value) continue;
+    // Questions removed from the online quiz are screened on the call.
+    if (answer === undefined || answer === value) continue;
     const uncertain = answer.startsWith('I’m not sure') || (key === 'employment' && answer === 'I’m on leave');
     (uncertain ? review : mismatches).push(key);
   }
   if (answers.age === '62 or older') review.push('age');
-  if (answers.work !== 'Yes' || !['Within the past year', '1 to 5 years ago', 'I’m currently working'].includes(answers.lastWorked)) {
+  if (answers.work !== 'Yes') {
     review.push('work_credits');
   }
   let status = 'possible_match';
@@ -45,12 +46,12 @@ function screen(answers) {
     likely_outside_intake_criteria: 'One or more answers conflict with the initial intake criteria. Confirm the flagged answers during the callback.',
   };
   return {
-    version: 'dag-initial-2026-11-03-v3',
+    version: 'dag-initial-2026-12-04-v4',
     reason: reasons[status],
     status,
     reported_mismatches: mismatches,
     review_items: review,
-    callback_checks: ['Confirm claim stage and any applicable appeal deadline.'],
+    callback_checks: ['Confirm claim stage and any applicable appeal deadline.', 'Ask about current SSDI or other benefits and when they last worked (no longer asked online).'],
   };
 }
 
@@ -126,3 +127,4 @@ export const config = {
   path: ['/api/session', '/api/leads'],
   rateLimit: { windowLimit: 20, windowSize: 60, aggregateBy: ['ip'] },
 };
+
