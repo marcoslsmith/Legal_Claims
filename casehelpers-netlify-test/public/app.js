@@ -23,38 +23,77 @@ async function start() {
   const responses = await Promise.all(['/schema.json', '/api/session'].map(url => fetch(url)));
   if (responses.some(response => !response.ok)) throw new Error('Unavailable');
   const [schema, session] = await Promise.all(responses.map(response => response.json()));
-  const { questions, consentText, consentVersion, attributionKeys } = schema;
+  const { questions, screens, consentText, consentVersion, attributionKeys } = schema;
+  const byKey = Object.fromEntries(questions.map(question => [question.key, question]));
   const params = new URLSearchParams(location.search);
   const attribution = Object.fromEntries(attributionKeys.flatMap(key => {
     const value = params.get(key);
     return value && /^[\w .~+%:/-]{1,160}$/.test(value) ? [[key, value]] : [];
   }));
   const requestId = session.id;
-  get('progress').max = questions.length + 1;
+  get('progress').max = screens.length;
+
+  // First-party step counter: screen number only, never answers or contact
+  // details. Lets us see where visitors stop. Measurement must never break
+  // the page.
+  function beacon() {
+    try {
+      fetch('/api/steps', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestId, step: step + 1, screens: screens.length }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch {
+      // Ignore measurement failures.
+    }
+  }
+
   // Keep answers in this tab's memory only.
   function render(focus = true) {
-    const question = questions[step];
-    get('stage').textContent = question?.stage ?? 'Callback details';
-    get('count').textContent = `Step ${step + 1} of ${questions.length + 1}`;
+    const screen = screens[step];
+    const screenQuestions = screen.questions.map(key => byKey[key]);
+    get('stage').textContent = screen.stage;
+    get('count').textContent = `Step ${step + 1} of ${screens.length}`;
     get('progress').value = step + 1;
     error.hidden = true;
     back.hidden = step === 0;
-    next.textContent = question ? 'Continue →' : 'Get my free callback →';
+    next.textContent = screenQuestions.length ? 'Continue →' : 'Get my free callback →';
     fields.replaceChildren();
-    if (question) {
-      const group = document.createElement('fieldset');
-      const title = document.createElement('legend');
-      title.textContent = question.label;
-      group.append(title);
-      question.options.forEach(value => {
-        const label = document.createElement('label');
-        label.className = 'option';
-        const input = document.createElement('input');
-        Object.assign(input, { type: 'radio', name: question.key, value, required: true, checked: answers[question.key] === value });
-        label.append(input, value);
-        group.append(label);
-      });
-      fields.append(group);
+    if (screenQuestions.length) {
+      for (const question of screenQuestions) {
+        const group = document.createElement('fieldset');
+        const title = document.createElement('legend');
+        title.textContent = question.label;
+        group.append(title);
+        if (question.input === 'select') {
+          const select = document.createElement('select');
+          select.name = question.key;
+          select.required = true;
+          select.className = 'select';
+          const placeholder = document.createElement('option');
+          placeholder.value = '';
+          placeholder.textContent = 'Choose a state…';
+          select.append(placeholder);
+          question.options.forEach(value => {
+            const option = document.createElement('option');
+            option.value = option.textContent = value;
+            select.append(option);
+          });
+          select.value = answers[question.key] ?? '';
+          group.append(select);
+        } else {
+          question.options.forEach(value => {
+            const label = document.createElement('label');
+            label.className = 'option';
+            const input = document.createElement('input');
+            Object.assign(input, { type: 'radio', name: question.key, value, required: true, checked: answers[question.key] === value });
+            label.append(input, value);
+            group.append(label);
+          });
+        }
+        fields.append(group);
+      }
     } else {
       fields.innerHTML = `<h2 class="question">Where should we call you?</h2>
         <label class="contact">Full name <input name="name" autocomplete="name" required maxlength="100"></label>
@@ -68,6 +107,7 @@ async function start() {
       form.elements.consent.checked = contact.consent;
       form.elements.website.value = contact.website;
     }
+    beacon();
     if (focus) {
       const heading = fields.querySelector('legend, h2');
       heading.tabIndex = -1;
@@ -77,7 +117,7 @@ async function start() {
 
   back.addEventListener('click', () => {
     if (busy) return;
-    if (step === questions.length) saveContact();
+    if (step === screens.length - 1) saveContact();
     step -= 1;
     render();
   });
@@ -93,21 +133,26 @@ async function start() {
       input.removeAttribute('aria-invalid');
       input.removeAttribute('aria-describedby');
     });
-    const question = questions[step];
-    if (question) answers[question.key] = form.elements[question.key].value;
+    const screen = screens[step];
+    for (const key of screen.questions) {
+      if (form.elements[key]) answers[key] = form.elements[key].value;
+    }
   });
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (busy) return;
-    const question = questions[step];
-    if (question) {
-      const value = form.elements[question.key].value;
-      if (!value) return showError('Choose an answer to continue.', fields.querySelector('input'));
-      if (question.key === 'age' && value === 'Under 18') {
-        return showError('This callback form is for adults. Please visit Social Security for information about benefits for children.', fields.querySelector('input:checked'));
+    const screen = screens[step];
+    const screenQuestions = screen.questions.map(key => byKey[key]);
+    if (screenQuestions.length) {
+      for (const question of screenQuestions) {
+        const value = form.elements[question.key].value;
+        if (!value) return showError('Answer each question on this screen to continue.', fields.querySelector(`[name="${question.key}"]`));
+        if (question.key === 'age' && value === 'Under 18') {
+          return showError('This callback form is for adults. Please visit Social Security for information about benefits for children.', fields.querySelector('[name="age"]'));
+        }
+        answers[question.key] = value;
       }
-      answers[question.key] = value;
       step += 1;
       return render();
     }
